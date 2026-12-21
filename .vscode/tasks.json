@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "QLBH: Start",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "$ErrorActionPreference='Stop'; if (!(Get-Process mailpit -ErrorAction SilentlyContinue) -and (Test-Path .local/mailpit.exe)) { Start-Process .local/mailpit.exe -WindowStyle Hidden -ArgumentList '--listen 127.0.0.1:8025 --smtp 127.0.0.1:1025' }; function Test-ShopReady { try { (Invoke-RestMethod http://localhost:5180/health -TimeoutSec 3) -eq 'SQL Server connected' } catch { $false } }; if (Test-ShopReady) { exit 0 }; $server=Start-Process dotnet -WindowStyle Hidden -ArgumentList 'run --project QLBH.API' -RedirectStandardOutput 'qlbh-run.log' -RedirectStandardError 'qlbh-error.log' -PassThru; for ($i=0; $i -lt 90; $i++) { Start-Sleep 1; if (Test-ShopReady) { exit 0 }; if ($server.HasExited) { break } }; Get-Content qlbh-run.log,qlbh-error.log -Tail 15; exit 1"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}

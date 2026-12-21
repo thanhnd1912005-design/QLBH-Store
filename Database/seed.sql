@@ -1,0 +1,22 @@
+﻿IF NOT EXISTS(SELECT 1 FROM dbo.Products)
+INSERT dbo.Products(Name,Category,Description,Price,Color,Size,Stock,ImageUrl,CreatedAt,UpdatedAt) VALUES
+(N'Áo thun Basic',N'Áo thun',N'Áo thun Basic màu kem, phom suông dễ phối đồ.',129000,N'Kem','S',0,'/wear/street.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo polo Classic',N'Áo polo',N'Áo polo Classic màu xanh, kiểu dáng năng động cho ngày cuối tuần.',168000,N'Xanh','M',2,'/wear/suit.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo sơ mi trắng',N'Áo sơ mi',N'Áo sơ mi trắng màu trắng, thiết kế tối giản mặc hằng ngày.',207000,N'Trắng','L',4,'/wear/linen.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo sơ mi đen',N'Áo sơ mi',N'Áo sơ mi đen màu đen, phom suông dễ phối đồ.',246000,N'Đen','XL',6,'/wear/tweed.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo khoác bomber',N'Áo khoác',N'Áo khoác bomber màu nâu, kiểu dáng năng động cho ngày cuối tuần.',285000,N'Nâu','XXL',8,'/wear/street.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo hoodie',N'Áo hoodie',N'Áo hoodie màu xám, thiết kế tối giản mặc hằng ngày.',324000,N'Xám','S',10,'/wear/linen.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo sweater',N'Áo sweater',N'Áo sweater màu kem, phom suông dễ phối đồ.',363000,N'Kem','M',12,'/wear/tweed.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo thun Oversize',N'Áo thun',N'Áo thun Oversize màu xanh, kiểu dáng năng động cho ngày cuối tuần.',402000,N'Xanh','L',0,'/wear/suit.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Quần jeans xanh',N'Quần jeans',N'Quần jeans xanh màu trắng, thiết kế tối giản mặc hằng ngày.',441000,N'Trắng','XL',16,'/wear/linen.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Quần jeans đen',N'Quần jeans',N'Quần jeans đen màu đen, phom suông dễ phối đồ.',480000,N'Đen','XXL',18,'/wear/street.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Quần kaki',N'Quần kaki',N'Quần kaki màu nâu, kiểu dáng năng động cho ngày cuối tuần.',519000,N'Nâu','S',20,'/wear/suit.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Quần short',N'Quần short',N'Quần short màu xám, thiết kế tối giản mặc hằng ngày.',558000,N'Xám','M',22,'/wear/tweed.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Quần jogger',N'Quần jogger',N'Quần jogger màu kem, phom suông dễ phối đồ.',597000,N'Kem','L',24,'/wear/street.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Quần âu',N'Quần âu',N'Quần âu màu xanh, kiểu dáng năng động cho ngày cuối tuần.',636000,N'Xanh','XL',26,'/wear/linen.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo khoác denim',N'Áo khoác',N'Áo khoác denim màu trắng, thiết kế tối giản mặc hằng ngày.',675000,N'Trắng','XXL',0,'/wear/suit.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo len',N'Áo len',N'Áo len màu đen, phom suông dễ phối đồ.',714000,N'Đen','S',30,'/wear/tweed.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo ba lỗ',N'Áo ba lỗ',N'Áo ba lỗ màu nâu, kiểu dáng năng động cho ngày cuối tuần.',753000,N'Nâu','M',32,'/wear/linen.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo thể thao',N'Áo thể thao',N'Áo thể thao màu xám, thiết kế tối giản mặc hằng ngày.',792000,N'Xám','L',34,'/wear/tweed.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Quần cargo',N'Quần cargo',N'Quần cargo màu kem, phom suông dễ phối đồ.',831000,N'Kem','XL',36,'/wear/suit.jpg',SYSUTCDATETIME(),SYSUTCDATETIME()),
+(N'Áo khoác gió',N'Áo khoác',N'Áo khoác gió màu xanh, kiểu dáng năng động cho ngày cuối tuần.',870000,N'Xanh','XXL',38,'/wear/street.jpg',SYSUTCDATETIME(),SYSUTCDATETIME());

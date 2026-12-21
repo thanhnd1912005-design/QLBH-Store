@@ -1,0 +1,21 @@
+@inject Api Api
+@inject NavigationManager Nav
+@if(!ready){<p>Đang tải…</p>}else{
+<Router AppAssembly="@typeof(App).Assembly">
+<Found Context="route">
+<header><a class="brand" href="/products">QLBH<span>.</span></a><nav><a href="/products">Bộ sưu tập</a>
+@if(Api.User?.Role=="Admin"){<a href="/admin/dashboard">Quản trị</a>}
+@if(Api.User!=null){<a href="/profile">@Api.User.FullName</a>}else{<a href="/login">Đăng nhập</a>}</nav></header>
+<main @key="Nav.Uri">
+@if(new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin",StringComparison.OrdinalIgnoreCase)){
+ if(Api.User?.Role=="Admin"){
+ <div class="manage"><aside><small>QUẢN TRỊ</small><a href="/admin/dashboard">Tổng quan</a><a href="/admin/products">Kho hàng</a><a href="/admin/products/create">+ Thêm mẫu</a></aside><section><RouteView RouteData="route"/></section></div>
+ }else{<p>Cần tài khoản quản trị. <a href="/login">Đăng nhập</a></p>}
+}else{<RouteView RouteData="route"/>}
+</main>
+</Found>
+</Router>}
+@code{
+ bool ready;
+ protected override async Task OnInitializedAsync(){try{await Api.Restore();}catch(HttpRequestException){}ready=true;}
+}

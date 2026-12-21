@@ -1,0 +1,884 @@
+{
+  "info": {
+    "name": "QLBH",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"Nguyễn Minh An\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/auth/register",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"Nguyễn Minh An\"\n}"
+                }
+              },
+              "code": 201,
+              "body": "{\"id\":21,\"fullName\":\"Nguyễn Minh An\",\"email\":\"{{email}}\",\"phone\":null,\"role\":\"Customer\"}"
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const d=pm.response.json();pm.environment.set(\"accessToken\",d.accessToken);pm.environment.set(\"userId\",d.user.id);}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/auth/login",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "code": 200,
+              "body": "{\"accessToken\":\"<JWT>\",\"user\":{\"id\":1,\"role\":\"Admin\"}}"
+            }
+          ]
+        },
+        {
+          "name": "Refresh",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/refresh",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const d=pm.response.json();pm.environment.set(\"accessToken\",d.accessToken);pm.environment.set(\"userId\",d.user.id);}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/auth/refresh",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "code": 200,
+              "body": "{\"accessToken\":\"<JWT mới>\",\"user\":{\"id\":1,\"role\":\"Admin\"}}"
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/auth/logout",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "code": 204,
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "User Profile",
+      "item": [
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/me",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "code": 200,
+              "body": "{\"id\":1,\"fullName\":\"Nguyễn Minh An\",\"role\":\"Admin\"}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/products",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "code": 200,
+              "body": "{\"items\":[{\"name\":\"Áo cotton\",\"category\":\"Áo\",\"price\":205000,\"description\":\"Cotton nhẹ\",\"color\":\"Kem\",\"stock\":8,\"size\":\"M\"}],\"total\":1}"
+            }
+          ]
+        },
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products/{{productId}}",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/products/{{productId}}",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "code": 200,
+              "body": "{\"name\":\"Áo cotton\",\"category\":\"Áo\",\"price\":205000,\"description\":\"Cotton nhẹ\",\"color\":\"Kem\",\"stock\":8,\"size\":\"M\"}"
+            }
+          ]
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/products",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Áo cotton\",\n  \"category\": \"Áo\",\n  \"price\": 205000,\n  \"description\": \"Cotton nhẹ\",\n  \"color\": \"Kem\",\n  \"stock\": 8,\n  \"size\": \"M\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code===201)pm.environment.set(\"productId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/products",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Áo cotton\",\n  \"category\": \"Áo\",\n  \"price\": 205000,\n  \"description\": \"Cotton nhẹ\",\n  \"color\": \"Kem\",\n  \"stock\": 8,\n  \"size\": \"M\"\n}"
+                }
+              },
+              "code": 201,
+              "body": "{\"name\":\"Áo cotton\",\"category\":\"Áo\",\"price\":205000,\"description\":\"Cotton nhẹ\",\"color\":\"Kem\",\"stock\":8,\"size\":\"M\",\"id\":21}"
+            }
+          ]
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/products/{{productId}}",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 9\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/products/{{productId}}",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"stock\": 9\n}"
+                }
+              },
+              "code": 200,
+              "body": "{\"name\":\"Áo cotton\",\"category\":\"Áo\",\"price\":205000,\"description\":\"Cotton nhẹ\",\"color\":\"Kem\",\"stock\":9,\"size\":\"M\"}"
+            }
+          ]
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/products/{{productId}}",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/products/{{productId}}",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "code": 204,
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Search and Filter",
+      "item": [
+        {
+          "name": "Search",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products?keyword=ao&size=S&color=Kem&category=Áo%20thun&minPrice=100000&maxPrice=500000&sortBy=price&sortOrder=asc&page=1&pageSize=10",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/products?keyword=ao&size=S&color=Kem&category=Áo%20thun&minPrice=100000&maxPrice=500000&sortBy=price&sortOrder=asc&page=1&pageSize=10",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "code": 200,
+              "body": "{\"items\":[],\"total\":0}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/dashboard",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/admin/dashboard",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "code": 200,
+              "body": "{\"total\":20,\"available\":17,\"soldOut\":3,\"categories\":16,\"recent\":[]}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Forgot Password",
+      "item": [
+        {
+          "name": "Forgot",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/forgot-password",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/auth/forgot-password",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\"\n}"
+                }
+              },
+              "code": 200,
+              "body": "{\"message\":\"Nếu tài khoản tồn tại, hãy kiểm tra email.\"}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reset Password",
+      "item": [
+        {
+          "name": "Reset",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/reset-password",
+            "header": [
+              {
+                "key": "X-QLBH",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/auth/reset-password",
+                "header": [
+                  {
+                    "key": "X-QLBH",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
+                }
+              },
+              "code": 204,
+              "body": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

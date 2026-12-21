@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "QLBH · Chạy website",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5180/products",
+      "webRoot": "${workspaceFolder}/QLBH.Client/wwwroot",
+      "preLaunchTask": "QLBH: Start"
+    }
+  ]
+}

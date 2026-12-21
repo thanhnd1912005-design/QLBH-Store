@@ -1,0 +1,54 @@
+@page "/login"
+@page "/register"
+@page "/forgot-password"
+@page "/reset-password"
+@page "/profile"
+@inject Api Api
+@inject NavigationManager Nav
+<section class="panel">
+<small>QLBH / TÀI KHOẢN</small>
+<h1>@title</h1>
+@if(mode=="profile"){
+ if(profile!=null){
+ <h2>@profile.FullName</h2><p>@profile.Email · @profile.Role</p><p>@profile.Phone</p>
+ <button @onclick="Submit">Đăng xuất</button>}
+}else{
+<form @onsubmit="Submit" @onsubmit:preventDefault>
+@if(mode=="register"){<label>Họ tên<input required maxlength="100" @bind="name"/></label><label>Điện thoại<input type="tel" maxlength="20" @bind="phone"/></label>}
+@if(mode!="reset-password"){<label>Email<input required type="email" @bind="email"/></label>}
+@if(mode!="forgot-password"){
+<label>Mật khẩu<input required minlength="8" maxlength="128" type="@kind" @bind="password"/></label>
+@if(mode!="login"){<label>Nhập lại mật khẩu<input required type="@kind" @bind="confirm"/></label>}
+<label><input type="checkbox" @bind="show"/> Hiện mật khẩu</label>}
+<button disabled="@busy">@title</button>
+</form>}
+@if(busy){<p>Đang xử lý…</p>}
+<p role="alert">@message</p>
+@if(mode=="login"){<a href="/register">Đăng ký</a> <a href="/forgot-password">Quên mật khẩu?</a>}
+else{<a href="/login">Về đăng nhập</a>}
+</section>
+@code{
+ string mode="",name="",email="",password="",confirm="",title="";
+ string? phone,message;bool busy,show;Profile? profile;
+ string kind=>show?"text":"password";
+ protected override async Task OnInitializedAsync(){
+ mode=new Uri(Nav.Uri).AbsolutePath.Trim('/').ToLowerInvariant();
+ title=mode switch{"login"=>"Đăng nhập","register"=>"Đăng ký","forgot-password"=>"Gửi liên kết","reset-password"=>"Đặt lại mật khẩu",_=>"Hồ sơ"};
+ message=Api.Notice;Api.Notice=null;
+ if(mode=="profile")try{profile=await Api.Get<Profile>("me");}catch(Exception e){message=e.Message;}
+ }
+ async Task Submit(){
+ busy=true;
+ try{
+ if(mode is "register" or "reset-password" && password!=confirm)throw new Exception("Mật khẩu không khớp.");
+ object? body=mode switch{
+ "register"=>new{fullName=name,email,password,phone=string.IsNullOrWhiteSpace(phone)?null:phone},
+ "login"=>new{email,password},"forgot-password"=>new{email},
+ "reset-password"=>new{token=new Uri(Nav.Uri).Fragment.Replace("#token=",""),newPassword=password},_=>null};
+ using var r=await Api.Call("auth/"+(mode=="profile"?"logout":mode),"POST",body);
+ if(mode=="forgot-password"){message="Nếu tài khoản tồn tại, hãy kiểm tra email.";return;}
+ if(mode=="login")Nav.NavigateTo(Api.User?.Role=="Admin"?"/admin/dashboard":"/products");
+ else{Api.Notice="Thành công. Bạn có thể đăng nhập.";Nav.NavigateTo("/login");}
+ }catch(Exception e){message=e.Message;}finally{busy=false;}
+ }
+}
