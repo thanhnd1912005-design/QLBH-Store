@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,7 +61,7 @@ public partial class Flows : IAsyncLifetime
         await Demo.Seed(db, password);
         Assert.Equal(20, await db.Users.CountAsync()); Assert.Equal(20, await db.Products.CountAsync()); Assert.Equal(20, await db.UserSessions.CountAsync()); Assert.Equal(20, await db.PasswordResetTokens.CountAsync());
         Assert.Equal(2, await db.Users.CountAsync(x => x.Role == "Admin"));
-        Assert.Equal(4, await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM sys.key_constraints WHERE type='PK' AND parent_object_id<>OBJECT_ID('__EFMigrationsHistory')").SingleAsync());
+        Assert.Equal(9, await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM sys.key_constraints WHERE type='PK' AND parent_object_id<>OBJECT_ID('__EFMigrationsHistory')").SingleAsync());
         foreach (var sql in new[] { "UPDATE Products SET Stock=-1", "UPDATE UserSessions SET UserId=-1", "UPDATE Users SET Email='duplicate@example.test'" })
             await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => db.Database.ExecuteSqlRawAsync(sql));
     }
@@ -90,7 +90,15 @@ public partial class Flows : IAsyncLifetime
     public async Task Inventory()
     {
         object Body(int stock = 1, int price = 300000) => new { name = "Áo đặc biệt", category = "Áo", description = "Cotton", color = "Đen", size = "L", stock, price };
-        await Check("POST", "products", 401, Body()); await Login("customer3@example.test");
+        await Check("GET", "products", 200);
+        await Check("GET", "products/1", 200);
+        await Check("POST", "products", 401, Body());
+        await Check("PATCH", "products/1", 401, Body());
+        await Check("DELETE", "products/1", 401);
+        await Check("GET", "admin/dashboard", 401);
+        await Login("customer3@example.test");
+        await Check("GET", "products", 200);
+        await Check("GET", "products/1", 200);
         await Check("POST", "products", 403, Body()); await Check("PATCH", "products/1", 403, Body()); await Check("DELETE", "products/1", 403); await Check("GET", "admin/dashboard", 403);
         await Login("admin1@example.test"); await Check("GET", "admin/dashboard", 200);
         foreach (var invalid in new object[] { new { }, Body(-1), Body(1, -1) }) await Check("POST", "products", 400, invalid);
@@ -121,15 +129,15 @@ public partial class Flows : IAsyncLifetime
                 foreach (var m in items.EnumerateArray()) if (m.GetProperty("To")[0].GetProperty("Address").GetString() == email)
                 {
                     var msg = await mail.GetFromJsonAsync<JsonElement>("message/" + m.GetProperty("ID").GetString());
-                    return Regex.Match(msg.GetProperty("Text").GetString()!, "token=([A-F0-9]{64})").Groups[1].Value;
+                    return Regex.Match(msg.GetProperty("Text").GetString()!, "([0-9]{8})").Groups[1].Value;
                 }
             }
             throw new Exception("Mailpit timeout");
         }
         var newPassword = Guid.NewGuid().ToString("N"); var expired = await Send();
         var t = await db.PasswordResetTokens.SingleAsync(x => x.UsedAt == null); t.CreatedAt = DateTime.UtcNow.AddHours(-2); t.ExpiresAt = DateTime.UtcNow.AddHours(-1); await db.SaveChangesAsync();
-        await Check("POST", "auth/reset-password", 400, new { token = expired, newPassword });
-        var token = await Send(); await Check("POST", "auth/reset-password", 204, new { token, newPassword }); await Check("POST", "auth/reset-password", 400, new { token, newPassword });
+        await Check("POST", "auth/reset-password", 400, new { email, code = expired, newPassword });
+        var token = await Send(); await Check("POST", "auth/reset-password", 204, new { email, code = token, newPassword }); await Check("POST", "auth/reset-password", 400, new { email, code = token, newPassword });
         await Check("GET", "me", 401); await Check("POST", "auth/login", 401, new { email, password }); await Login(email, newPassword);
     }
 }

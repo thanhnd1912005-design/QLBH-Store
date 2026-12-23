@@ -1,0 +1,52 @@
+.my-profile {
+    --line:light-dark(#e0e5df,#333742);
+    --surface:light-dark(#fff,#13141c);
+    --soft:light-dark(#eaf4ef,#183630);
+    --green:light-dark(#155944,#95e9cf);
+    --muted:light-dark(#536960,#b5bfca);
+    max-width:980px;margin:28px auto 60px;overflow-wrap:anywhere
+}
+.profile-layout {display:grid;grid-template-columns: minmax(230px, 1fr) minmax(0,2fr);gap:24px;align-items:start}
+.profile-card {min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:30px}
+.profile-card h2 {font-size:21px;margin:0}
+.identity-card {text-align:center}
+.monogram {display:grid;place-items:center;margin:0 auto 15px;width:78px;height:78px;border-radius:50%;background:#164f43;color:#fff;font:30px Georgia}
+.role-badge {display:inline-block;font-size:13px;border-radius:20px;padding:4px 12px;margin:10px auto 0;background:var(--soft);color:var(--green)}
+.profile-links {margin-top:24px;text-align:left}
+.profile-links a,.profile-links button {display:flex;width:100%;justify-content:space-between;border-radius:0;border-top:1px solid var(--line);padding:13px 0}
+.profile-links i {font-style:normal}
+.profile-links button {color:light-dark(#ab392a,#ff968e);background:transparent;padding-bottom:0}
+.profile-links button:hover {text-decoration:underline}
+.profile-heading,.profile-actions {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.profile-heading {margin-bottom:22px}
+.profile-actions {justify-content:flex-end}
+.profile-card .secondary {background:var(--soft);color:var(--green);font-weight:600}
+.profile-card .secondary:hover {box-shadow:inset 0 0 0 1px var(--green)}
+.profile-card dl {margin:0}
+.profile-card dt {font-size:14px;color:var(--muted)}
+.profile-card dd {margin:4px 0 16px;padding-bottom:16px;border-bottom:1px solid var(--line);font-weight:600}
+.profile-card dd:last-child {margin:4px 0 0;padding:0;border:0}
+.profile-card input:read-only {opacity:.78;cursor:default}
+.profile-card [role=status] {background:var(--soft);color:var(--green);padding:12px;border-radius:10px;margin:18px 0 0}
+@media(max-width:720px){
+    .profile-layout {grid-template-columns:100%;gap:16px}
+    .profile-data {grid-row:1}
+    .profile-card {padding:20px}
+    .profile-heading h2 {font-size:18px}
+    .profile-card button {font-size:14px}
+    .my-profile {margin-top:12px}
+}
+
+.purchases{margin-top:24px;scroll-margin-top:24px;font-variant-numeric:tabular-nums}
+.purchases h2{margin-bottom:18px}
+.purchases details{border-top:1px solid var(--line)}
+.purchases summary{cursor:pointer;padding:18px 0}
+.purchases time,.order-unit{color:var(--muted);font-size:14px}
+.purchases time{margin-left:18px}
+.purchases summary b{float:right;color:var(--green)}
+.purchases details[open] summary{color:var(--green)}
+.order-row,.order-totals>div{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.order-row{padding:12px 0}
+.order-totals{padding:14px;background:var(--soft);border-radius:12px;margin:8px 0 20px}
+.order-totals>div:last-child{margin-top:8px;font-weight:700;color:var(--green)}
+@media(max-width:560px){.purchases time,.purchases summary b{display:block;float:none;margin:4px 0 0 18px}}

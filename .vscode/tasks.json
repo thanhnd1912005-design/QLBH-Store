@@ -2,6 +2,22 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "QLBH.Simple: Start",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["run", "--project", "QLBH.Simple", "--urls", "http://localhost:5297"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": {
+        "base": "$msCompile",
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Building",
+          "endsPattern": "Now listening on: http://localhost:5297"
+        }
+      }
+    },
+    {
       "label": "QLBH: Start",
       "type": "process",
       "command": "powershell.exe",

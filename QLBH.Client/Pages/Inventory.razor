@@ -1,4 +1,4 @@
-﻿@page "/"
+@page "/"
 @page "/products"
 @page "/products/{Id:int}"
 @page "/admin/products"
@@ -25,7 +25,7 @@
 <div class="grid">
 <label>Tên<input required maxlength="200" @bind="item.Name"/></label>
 <label>Danh mục<input required maxlength="100" @bind="item.Category"/></label>
-<label>Giá<input type="number" min="0" step=".01" required @bind="item.Price"/></label>
+<label>Giá<input type="number" min="0.01" step=".01" required @bind="item.Price"/></label>
 <label>Màu<input required maxlength="50" @bind="item.Color"/></label>
 <label>Size<select @bind="item.Size">@foreach(var size in sizes){<option>@size</option>}</select></label>
 <label>Tồn kho<input type="number" required min="0" @bind="item.Stock"/></label>
@@ -33,12 +33,19 @@
 <label>Mô tả<textarea required @bind="item.Description"></textarea></label>
 <label>ImageUrl<input @bind="item.ImageUrl"/></label>
 <button disabled="@busy">Lưu sản phẩm</button>
+
 </form>
 }else{
-<div class="detail"><img src="@Image(item)" alt="@item.Name"/><section><small>@item.Category</small><h1>@item.Name</h1><h2>@Price(item)</h2><p>@item.Description</p><p>@item.Color · @item.Size · Tồn kho @item.Stock</p><a href="/products">← Bộ sưu tập</a></section></div>
+<BuyBar Item="item" CanManage="CanManage" OnAdd="AddToCart" />
 }
 }else if(list!=null){
 <small>QLBH / @list.Total SẢN PHẨM</small><h1>@(admin?"Kho hàng":"Bộ sưu tập")</h1>
+@if(CanManage && !admin){
+<div class="product-actions">
+    <a href="/admin/products/create">+ Thêm sản phẩm</a>
+    <a href="/admin/products">Quản lý kho</a>
+</div>
+}
 <form class="filters" @onsubmit="Search" @onsubmit:preventDefault>
 <input placeholder="Tìm theo tên" @bind="keyword"/>
 <select aria-label="Danh mục" @bind="category"><option value="">Danh mục</option>@foreach(var v in list.Categories){<option>@v</option>}</select>
@@ -47,17 +54,31 @@
 <input placeholder="Giá từ" type="number" min="0" @bind="min"/>
 <input placeholder="Đến giá" type="number" min="0" @bind="max"/>
 <select aria-label="Sắp xếp" @bind="sort"><option value="createdAt-desc">Mới nhất</option><option value="createdAt-asc">Cũ nhất</option><option value="price-asc">Giá tăng</option><option value="price-desc">Giá giảm</option><option value="name-asc">Tên A–Z</option><option value="name-desc">Tên Z–A</option></select>
+<select aria-label="Tình trạng kho" @bind="availability">
+<option value="">Tất cả tồn kho</option><option value="available">Còn hàng</option>
+<option value="low">Sắp hết (1–5)</option><option value="empty">Hết hàng</option>
+</select>
 <button disabled="@busy">Tìm kiếm</button></form>
 @if(list.Total==0){<p>Không có sản phẩm phù hợp.</p>}
 else if(admin){
 <div class="scroll"><table><thead><tr><th>ID</th><th>Ảnh</th><th>Tên</th><th>Danh mục</th><th>Giá</th><th>Màu</th><th>Size</th><th>Kho</th><th>Thao tác</th></tr></thead><tbody>
 @foreach(var p in list.Items){
-<tr><td>@p.Id</td><td><img width="60" src="@Image(p)" alt=""/></td><td>@p.Name</td><td>@p.Category</td><td>@Price(p)</td><td>@p.Color</td><td>@p.Size</td><td>@p.Stock</td><td><a href="/admin/products/edit/@p.Id">Sửa</a> <button @onclick="()=>Delete(p)">Xóa</button></td></tr>}
+<tr><td>@p.Id</td><td><img width="60" src="@Image(p)" alt=""/></td><td>@p.Name</td><td>@p.Category</td><td>@Price(p)</td><td>@p.Color</td><td>@p.Size</td>
+<td>@p.Stock @if(p.Stock<=5){<small>@(p.Stock==0?"Hết hàng":"Sắp hết")</small>}</td>
+<td><a href="/admin/stock/@p.Id">Nhập / xuất</a> · <a href="/admin/products/edit/@p.Id">Sửa</a> <button @onclick="()=>Delete(p)">Xóa</button></td></tr>}
 </tbody></table></div>
 }else{
 <div class="grid">
 @foreach(var p in list.Items){
+<div>
 <a href="/products/@p.Id"><img src="@Image(p)" alt="@p.Name"/><h3>@p.Name</h3><strong>@Price(p)</strong><p>@p.Color · @p.Size · @(p.Stock>0?"Còn hàng":"Hết hàng")</p></a>
+@if(CanManage){
+    <div class="product-actions">
+        <a href="/admin/products/edit/@p.Id">Sửa</a>
+        <button disabled="@busy" @onclick="()=>Delete(p)">Xóa</button>
+    </div>
+}
+</div>
 }
 </div>}
 <footer><button disabled="@(page==1||busy)" @onclick="()=>Load(page-1)">Trước</button> Trang @(page) <button disabled="@(page*12>=list.Total||busy)" @onclick="()=>Load(page+1)">Sau</button></footer>
@@ -65,22 +86,28 @@ else if(admin){
 @code{
  [Parameter] public int? Id{get;set;}
  bool admin,busy;
+ bool CanManage => Api.User?.Role == "Admin";
  Product? product;Catalog? list;Stats? stats;
  string? message;string keyword="",category="",sizeFilter="",color="",sort="createdAt-desc";
  int page=1;decimal? min,max;
+ string availability="";
+ int? originalStock;
  string[] sizes=["S","M","L","XL","XXL"];
- static string Price(Product p)=>p.Price.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))+" ₫";
+    static string Price(Product p) => PriceFormat.Money(p.Price);
  static string Image(Product p)=>string.IsNullOrWhiteSpace(p.ImageUrl)?"/wear/shirt0.svg":p.ImageUrl;
  protected override async Task OnInitializedAsync(){
  var path=new Uri(Nav.Uri).AbsolutePath.TrimEnd('/').ToLowerInvariant();admin=path.StartsWith("/admin");
  busy=true;
  try{
  if(path.EndsWith("dashboard"))stats=await Api.Get<Stats>("admin/dashboard");
- else if(Id!=null)product=await Api.Get<Product>("products/"+Id);
+ else if(Id!=null){product=await Api.Get<Product>("products/"+Id);originalStock=product.Stock;}
  else if(path.EndsWith("create"))product=new();
  else await Load(1);
  message??=Api.Notice;Api.Notice=null;
  }catch(Exception e){message=e.Message;}finally{busy=false;}
+ }
+ async Task AddToCart(int id, int quantity){
+    using var response=await Api.Call($"cart/{id}","POST",new CartChange(quantity));
  }
  Task Search()=>Load(1);
  async Task Load(int n){
@@ -88,20 +115,26 @@ else if(admin){
  try{
  var order=sort.Split('-');
  var query=FormattableString.Invariant($"products?keyword={Uri.EscapeDataString(keyword)}&category={Uri.EscapeDataString(category)}&size={sizeFilter}&color={Uri.EscapeDataString(color)}&minPrice={min}&maxPrice={max}&sortBy={order[0]}&sortOrder={order[1]}&page={n}");
- list=await Api.Get<Catalog>(query);page=n;
+ list=await Api.Get<Catalog>(query+"&availability="+availability);page=n;
  }catch(Exception e){message=e.Message;}finally{busy=false;}
  }
  async Task Save(){
  busy=true;
  try{
  var p=product!;
- using var response=await Api.Call(Id==null?"products":"products/"+Id,Id==null?"POST":"PATCH",new{p.Name,p.Category,p.Price,p.Description,p.Color,p.Size,p.Stock,p.ImageUrl});
+ var endpoint=Id==null?"products":$"products/{Id}?expectedStock={originalStock}";
+ using var response=await Api.Call(endpoint,Id==null?"POST":"PATCH",new{p.Name,p.Category,p.Price,p.Description,p.Color,p.Size,p.Stock,p.ImageUrl});
  Api.Notice="Đã lưu sản phẩm.";Nav.NavigateTo("/admin/products");
  }catch(Exception e){message=e.Message;}finally{busy=false;}
  }
  async Task Delete(Product p){
- if(!await JS.InvokeAsync<bool>("confirm","Xóa "+p.Name+"?"))return;
- try{using var response=await Api.Call("products/"+p.Id,"DELETE");await Load(list?.Items.Length==1&&page>1?page-1:page);message??="Đã xóa sản phẩm.";}catch(Exception e){message=e.Message;}
+ if(busy || !CanManage || !await JS.InvokeAsync<bool>("confirm",$"Xóa vĩnh viễn {p.Name} ({p.Color}, size {p.Size})?"))return;
+ busy=true;
+ try{
+    using var response=await Api.Call("products/"+p.Id,"DELETE");
+    await Load(list?.Items.Length==1&&page>1?page-1:page);
+    message??="Đã xóa sản phẩm.";
+ }catch(Exception e){message=e.Message;}finally{busy=false;}
  }
 }
 

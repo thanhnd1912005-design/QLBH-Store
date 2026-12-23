@@ -1,0 +1,35 @@
+@page "/settings"
+@page "/help"
+@inject Api Api
+@inject NavigationManager Nav
+
+<section class="panel">
+@if (Api.User is not {} user)
+{
+    <a href="/login">Đăng nhập</a>
+}
+else if (new Uri(Nav.Uri).AbsolutePath.TrimEnd('/').Equals("/settings", StringComparison.OrdinalIgnoreCase))
+{
+    <PasswordFlow />
+}
+else
+{
+    <h1>Trợ giúp</h1>
+    @if (user.Role == "Admin")
+    {
+        <h2>Quản lý tồn kho</h2>
+        <p>Trong kho hàng, chọn Nhập / xuất, nhập số lượng và lý do rồi chọn Ghi nhận.</p>
+        <a href="/admin/products">Kho hàng</a>
+        <a href="/admin/stock">Lịch sử kho</a>
+    }
+    else
+    {
+        <h2>Mua sản phẩm</h2>
+        <p>Mở chi tiết sản phẩm, chọn số lượng và thêm vào giỏ. Kiểm tra số tiền phải trả trước khi xác nhận mua.</p>
+        <p>Mua mô phỏng sẽ trừ tồn kho và không thu tiền thật.</p>
+        <a href="/products">Bộ sưu tập</a>
+        <a href="/cart">Giỏ hàng</a>
+    }
+}
+</section>
+

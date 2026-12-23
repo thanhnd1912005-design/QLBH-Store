@@ -1,3 +1,56 @@
 *{box-sizing:border-box}body{margin:0;background:#fcfbf8;color:#18332e;font:16px/1.5 "Segoe UI",sans-serif}header,nav,footer{display:flex;align-items:center;gap:24px;flex-wrap:wrap}header{justify-content:space-between;padding:16px 6%;border-bottom:1px solid #ddd9cf}.brand{font-size:28px;letter-spacing:-2px;font-weight:900}span,small,a:hover,[role=alert]{color:#ad4926}small{letter-spacing:2px;font-weight:bold}main{width:88%;max-width:1360px;margin:44px auto}a{color:inherit;text-decoration:none;font-weight:600}h1{font:normal clamp(34px,4vw,58px)/1.1 Georgia;margin:12px 0 28px;letter-spacing:-1px}h3{margin:10px 0 2px}p{color:#52645f;margin:8px 0 17px}button,input,select,textarea{font:inherit;padding:11px 14px;border-radius:7px;border:1px solid #d9d8ce;min-width:0;color:inherit;background:white}button{background:#164f43;color:white;cursor:pointer;border:0}button:hover{background:#a64b2c}button:disabled{opacity:.42}label{display:block;margin-bottom:16px}label input:not([type=checkbox]),textarea,label select{display:block;width:100%;margin-top:5px}.panel,article{max-width:480px;margin:auto;padding:36px;background:white;border:1px solid #e4ded6;border-radius:16px}.panel a{margin-right:14px;text-decoration:underline}.panel button,article{width:100%}.grid,.filters,.detail,.manage{display:grid;gap:28px;grid-template-columns:repeat(4,minmax(0,1fr))}.filters{gap:10px;margin:0 0 32px}.grid img,.detail img{width:100%;aspect-ratio:1.15;object-fit:cover;border-radius:12px}.detail{grid-template-columns:1fr 1fr;align-items:center}.manage{grid-template-columns:165px minmax(0,1fr)}aside a{display:block;margin:18px 0}footer{justify-content:center;margin:30px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}td button{background:#964328;padding:5px 10px}article{padding:20px}@media(max-width:950px){.grid,.filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.manage,.detail{grid-template-columns:100%}aside{display:flex;gap:12px;align-items:center;flex-wrap:wrap}nav,footer{gap:12px;font-size:14px}main{margin:24px auto}.panel{padding:22px}}
 
 .grid img[src$=".jpg"],.detail img[src$=".jpg"]{aspect-ratio:3/4;object-fit:contain;background:#f2efe9}
+
+.product-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.product-actions a:first-child{background:#164f43;color:white;border-radius:7px;padding:9px 15px}
+.product-actions button{background:#964328;padding:9px 15px}
+header{padding-inline:max(6%,calc(50% - 680px))}
+main:has(>.back-link-row){margin-top:10px}
+.back-link-row{display:block;padding-bottom:18px}
+.back-link{display:flex;align-items:center;gap:8px;width:fit-content;min-height:44px;color:#164f43}
+.back-link span{font-size:21px;color:inherit}
+.back-link:hover{text-decoration:underline;text-underline-offset:4px}
+.user-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.users{margin-top:18px;font-size:15px}
+.users button{background:#164f43;white-space:nowrap}
+.users .danger{color:#972c18;background:#ffeae3}
+.users td:first-child{overflow-wrap:anywhere;min-width:170px}
+.users button.identity{background:transparent;color:#164f43;text-align:left;padding:6px 0;white-space:normal;overflow-wrap:anywhere}
+.users button.identity strong{text-decoration:underline;text-underline-offset:4px}
+.users .history{background:#eef5f0;padding:18px}
+.users .history table{font-size:14px}
+.users .history td:first-child{min-width:100px}
+
+.basket{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,35%);gap:32px;align-items:start}
+.basket-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:20px 0;border-top:1px solid #ddd9cf;gap:12px;overflow-wrap:anywhere}
+.stepper{display:flex;gap:5px;flex-wrap:wrap}.stepper input{width:76px}.stepper button,.summary button+button{background:#e8efeb;color:#164f43;padding:9px 12px}
+.summary{background:white;border:1px solid #ddd9cf;border-radius:15px;padding:24px}.summary b{float:right}.summary h3{border-top:1px solid #ddd9cf;padding:16px 0}.summary button{margin:4px 0}
+@media(max-width:850px){.basket{grid-template-columns:100%}.basket-row{grid-template-columns:100%}}
+
+.promo{padding:14px 16px;margin:0 0 20px;background:#fff4df;border-left:4px solid #b76a22;color:#704215;border-radius:6px}
+.promo.eligible{background:#e5f4ed;color:#164f43;border-color:#268161}.promo span{color:inherit;font-size:14px}
+
+.basket{grid-template-columns:minmax(0,1fr) minmax(380px,38%);gap:clamp(20px,4vw,64px)}
+.summary{box-shadow:0 12px 36px #19332e09;border-radius:20px}
+.summary h2{font:normal 28px Georgia;margin:0}
+.summary>p{font-size:14px}
+.offers{padding:0;border:0;display:grid;margin:16px 0;gap:10px;min-width:0}
+.summary .offers button{width:100%;margin:0;padding:14px 14px 14px 42px;position:relative;color:#173d34;text-align:left;border:1px solid #dddcd4;border-radius:12px;background:white}
+.offers button:before{content:"";position:absolute;left:14px;top:17px;width:14px;height:14px;border-radius:50%;border:1px solid #889990;background:white}
+.summary .offers button[aria-pressed=true]{border-color:#24705b;background:#eff8f3;box-shadow:inset 0 0 0 1px #24705b}
+.offers button[aria-pressed=true]:before{border-color:#24705b;box-shadow:inset 0 0 0 3px white;background:#24705b}
+.summary .offers button:hover:enabled{border-color:#24705b}
+.summary .offers button:disabled{opacity:1;background:#f7f6f2;border-style:dashed;color:#626760;cursor:not-allowed}
+.offers em{float:right;font-size:15px;font-style:normal;font-weight:600}
+.offers span{display:block;font-size:14px;color:#59645e}
+.offers progress{width:100%;height:7px;accent-color:#996025}
+.bill{border-top:1px dashed #cdd5cd;padding-top:10px;margin-top:18px;font-variant-numeric:tabular-nums}
+.bill p,.bill h3{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.bill h3{font-size:21px}.bill h3 b{color:#11634d}
+.summary .confirm-buy{width:100%;padding:14px;font-weight:600}
+.summary .confirm-buy+button{width:100%;background:transparent;font-size:14px}
+@media(max-width:850px){.basket{grid-template-columns:100%}.summary{padding:16px}.offers em{float:none;display:block}}
+
+.panel .password-cancel{background:transparent;color:inherit;border:1px solid var(--ux-line-2,#cbcfc9)}
+.panel .password-cancel:hover{text-decoration:underline}

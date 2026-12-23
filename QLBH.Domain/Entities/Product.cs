@@ -7,7 +7,7 @@ public class Product
     [Required, MaxLength(200)] public string Name { get; set; } = "";
     [Required, MaxLength(100)] public string Category { get; set; } = "";
     [Required] public string Description { get; set; } = "";
-    [Range(typeof(decimal), "0", "9999999999999999.99")] public decimal Price { get; set; }
+    [Range(typeof(decimal), "0.01", "9999999999999999.99")] public decimal Price { get; set; }
     [Required, MaxLength(50)] public string Color { get; set; } = "";
     [Required, MaxLength(20), RegularExpression("S|M|L|XL|XXL")] public string Size { get; set; } = "M";
     [Range(0, int.MaxValue)] public int Stock { get; set; }

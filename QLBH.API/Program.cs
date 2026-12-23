@@ -7,12 +7,15 @@ using System.Threading.RateLimiting;
 using Microsoft.Data.SqlClient;
 var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
+services.AddScoped<UserManagement>();
+services.AddScoped<Shopping>();
 services.AddDbContext<Shop>(o => o.UseSqlServer(builder.Configuration.GetConnectionString("Shop")));
 services.AddScoped<IStore, Store>(); services.AddScoped<Products>(); services.AddScoped<Accounts>(); services.AddScoped<ITokens, Tokens>();
 services.AddControllers(); services.AddSwaggerGen(); services.AddProblemDetails();
 services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
+    o.AddPolicy("password", c => RateLimitPartition.GetFixedWindowLimiter(c.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(5) }));
     o.AddPolicy("forgot", c => RateLimitPartition.GetFixedWindowLimiter(c.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) }));
 });
 var key = new SymmetricSecurityKey(Convert.FromBase64String(builder.Configuration["JwtKey"] ?? throw new InvalidOperationException("Set JwtKey")));

@@ -1,0 +1,62 @@
+@inject Api Api
+
+<section class="profile-card purchases" id="orders" aria-labelledby="purchase-title">
+    <h2 id="purchase-title">Đơn hàng đã mua</h2>
+    @foreach (var order in orders)
+    {
+        <details @key="order.Id">
+            <summary>
+                <strong>Đơn #@order.Id</strong>
+                <time datetime="@order.PurchasedAt.ToString("O")">@order.PurchasedAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy · HH:mm")</time>
+                <b>@Money(order.Payable)</b>
+            </summary>
+            @foreach (var item in order.Items)
+            {
+                <div class="order-row">
+                    <div>@item.Label<div class="order-unit">@item.Quantity × @Money(item.Price)</div></div>
+                    <strong>@Money(item.Quantity * item.Price)</strong>
+                </div>
+            }
+            <div class="order-totals">
+                <div>Tạm tính <b>@Money(order.Total)</b></div>
+                @if (order.Discount > 0)
+                {
+                    <div>Giảm @order.Code <b>−@Money(order.Discount)</b></div>
+                }
+                <div>Phải trả <b>@Money(order.Payable)</b></div>
+            </div>
+        </details>
+    }
+    @if (loading) { <p role="status">Đang tải đơn hàng…</p> }
+    else if (error != null) { <p role="alert">@error</p><button @onclick="Load">Thử lại</button> }
+    else if (orders.Count == 0)
+    {
+        <p>Chưa có đơn hàng nào được ghi nhận.</p>
+        <a href="/products">Xem bộ sưu tập →</a>
+    }
+    else if (hasMore) { <button class="secondary" @onclick="Load">Xem thêm đơn hàng</button> }
+</section>
+
+@code {
+    readonly List<PurchaseReceipt> orders = [];
+    bool loading, hasMore;
+    string? error;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    async Task Load()
+    {
+        if (loading) return;
+        loading = true;
+        error = null;
+        try
+        {
+            var path = orders.Count == 0 ? "me/orders" : $"me/orders?before={orders[^1].Id}";
+            var page = await Api.Get<PurchasePage>(path);
+            orders.AddRange(page.Orders);
+            hasMore = page.HasMore;
+        }
+        catch (Exception ex) { error = ex.Message; }
+        finally { loading = false; }
+    }
+}

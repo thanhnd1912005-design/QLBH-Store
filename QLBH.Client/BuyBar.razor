@@ -1,0 +1,175 @@
+<!-- Lucian UX/UI Prompt #221 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#221 -->
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@inject Api Api
+@implements IAsyncDisposable
+
+<link rel="stylesheet" href="buy221.css" />
+<div class="u221 @(open ? "is-sheet" : "")" @ref="root">
+    <div class="detail">
+        <img src="@Image(Item)" alt="@Item.Name"/>
+        <section>
+            <small>@Item.Category</small><h1>@Item.Name</h1>
+            <h2>@Price(Item)</h2><p>@Item.Description</p>
+            <p>@Item.Color · @Item.Size · Tồn kho @Item.Stock</p>
+            @if (!CanManage)
+            {
+                @if (!available) { <p>Chưa thể mua sản phẩm này.</p> }
+                else if (Api.User == null) { <a href="/login">Đăng nhập để mua hàng</a> }
+                else
+                {
+                    <button type="button" class="u221-mb" aria-haspopup="dialog" @onclick="Open">Mua ngay</button>
+                }
+            }
+            @if (added) { <p role="status">Đã thêm vào giỏ · <a href="/cart">Xem giỏ hàng</a></p> }
+            @if (loadError != null) { <p role="alert">@loadError</p> }
+        </section>
+    </div>
+    @if (related.Length > 0)
+    {
+        <section class="u221-related">
+            <h2>Khám phá thêm</h2>
+            <div class="grid">
+            @foreach (var p in related)
+            {
+                <a href="/products/@p.Id"><img loading="lazy" src="@Image(p)" alt="@p.Name"/>
+                <h3>@p.Name</h3><strong>@Price(p)</strong><p>@p.Color · @p.Size</p></a>
+            }
+            </div>
+        </section>
+    }
+    @if (canBuy)
+    {
+        <div class="u221-ov" aria-hidden="true" @onclick="Close"></div>
+        <div class="u221-br">
+            <div class="u221-rw" inert>
+                <img class="u221-th" src="@Image(Item)" alt=""/>
+                <div><b>@Price(Item)</b><small>@Item.Name · @Item.Color</small></div>
+                @if (added) { <a href="/cart">Giỏ hàng</a> }
+                <button type="button" class="u221-by" aria-haspopup="dialog" @onclick="Open">Mua ngay</button>
+            </div>
+            <div class="u221-op" role="dialog" tabindex="-1" aria-modal="true" aria-label="Chọn kích cỡ" aria-hidden="@(open ? "false":"true")" inert="@(!open)">
+                <div class="u221-oh">Kích cỡ · @Item.Color
+                    <button type="button" class="u221-x" aria-label="Đóng lựa chọn" @onclick="Close">
+                        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2L2 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    </button>
+                </div>
+                <div class="u221-ss" role="radiogroup" aria-label="Kích cỡ">
+                    @foreach (var p in variants)
+                    {
+                        <button type="button" class="u221-sz" role="radio" disabled="@(!Sellable(p) || busy)"
+                            aria-checked="@(selected == p ? "true":"false")" @onclick="()=>Select(p)">
+                            @p.Size
+                            @if (!Sellable(p)) { <small>Hết hàng</small> }
+                        </button>
+                    }
+                </div>
+                <label class="u221-qty">Số lượng
+                    <input type="number" min="1" max="@selected?.Stock" required disabled="@(busy || selected == null)" @bind="quantity"/>
+                    @if (selected != null) { <strong>@Price(selected) · Còn @selected.Stock</strong> }
+                </label>
+                @if (error != null) { <p role="alert">@error</p> }
+                <button type="button" class="u221-ad @(success ? "is-ok" : "")" disabled="@(busy || selected == null || quantity is null or < 1 || quantity > selected?.Stock)" @onclick="Add">
+                    <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.5l2.6 2.6L11 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    @(success ? "Đã thêm" : selected == null ? "Chọn kích cỡ" : "Thêm vào giỏ")
+                </button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Product Item { get; set; } = default!;
+    [Parameter] public bool CanManage { get; set; }
+    [Parameter, EditorRequired] public Func<int,int,Task> OnAdd { get; set; } = default!;
+    static readonly string[] sizes = ["S","M","L","XL","XXL"];
+    Product[] variants = [], related = [];
+    Product? selected;
+    int? quantity = 1;
+    string? error, loadError;
+    bool open, busy, success, added, disposed, focus;
+    bool available => variants.Any(Sellable);
+    bool canBuy => available && Api.User?.Role == "Customer";
+    ElementReference root;
+    IJSObjectReference? module;
+    readonly string key = Guid.NewGuid().ToString("N");
+    static bool Sellable(Product p) => p.Stock > 0 && p.Price > 0;
+    static string Image(Product p) => string.IsNullOrWhiteSpace(p.ImageUrl) ? "/wear/shirt0.svg" : p.ImageUrl;
+    static string Price(Product p) => PriceFormat.Money(p.Price);
+
+    protected override async Task OnInitializedAsync()
+    {
+        variants = [Item];
+        if (CanManage) return;
+        try
+        {
+            var query = $"products?keyword={Uri.EscapeDataString(Item.Name)}&category={Uri.EscapeDataString(Item.Category)}&color={Uri.EscapeDataString(Item.Color)}&pageSize=100";
+            var matches = new List<Product> { Item };
+            for (int page = 1; ; page++)
+            {
+                var result = await Api.Get<Catalog>($"{query}&page={page}");
+                matches.AddRange(result.Items.Where(p => p.Name == Item.Name && p.Color == Item.Color && p.Category == Item.Category));
+                if (page * 100 >= result.Total || disposed) break;
+            }
+            variants = matches.GroupBy(p => p.Size).Select(g => g.OrderByDescending(Sellable).First())
+                .OrderBy(p => Array.IndexOf(sizes, p.Size)).ToArray();
+            var catalog = await Api.Get<Catalog>("products?availability=available&pageSize=16");
+            related = catalog.Items.Where(p => p.Id != Item.Id).OrderByDescending(p => p.Category == Item.Category).Take(12).ToArray();
+        }
+        catch (Exception e) { loadError = e.Message; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!canBuy) return;
+        if (module == null)
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./buy221.js");
+            if (disposed) { await module.DisposeAsync(); return; }
+            await module.InvokeVoidAsync("attach", key, root);
+        }
+        if (focus) { focus = false; await module.InvokeVoidAsync("expand", key); }
+    }
+
+    void Open() { if (!busy) open = focus = true; }
+    void Select(Product p) { selected = p; error = null; }
+    async Task Close()
+    {
+        if (!open || busy && !success) return;
+        open = false;
+        if (module != null) await module.InvokeVoidAsync("collapse", key);
+    }
+
+    async Task Add()
+    {
+        if (busy || selected == null || quantity is not int n || n < 1 || n > selected.Stock) return;
+        busy = true;
+        error = null;
+        try
+        {
+            await OnAdd(selected.Id, n);
+            if (disposed) return;
+            added = success = true;
+            StateHasChanged();
+            var reduced = await module!.InvokeAsync<bool>("reduced");
+            await Task.Delay(reduced ? 600 : 1100);
+            if (disposed) return;
+            await Close();
+            StateHasChanged();
+            if (!reduced) await Task.Delay(450);
+            success = false;
+            selected = null;
+            quantity = 1;
+        }
+        catch (Exception e) { error = e.Message; }
+        finally { busy = false; }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        if (module == null) return;
+        await module.InvokeVoidAsync("detach", key);
+        await module.DisposeAsync();
+    }
+}

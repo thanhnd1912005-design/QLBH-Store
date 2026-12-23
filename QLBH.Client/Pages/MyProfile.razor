@@ -1,0 +1,135 @@
+@page "/profile"
+@using System.ComponentModel.DataAnnotations
+@inject Api Api
+@inject NavigationManager Nav
+
+<link rel="stylesheet" href="profile.css?v=orders" />
+@if (profile is {} user)
+{
+    <section class="my-profile" aria-labelledby="profile-title">
+        <small>TÀI KHOẢN</small>
+        <h1 id="profile-title">Hồ sơ của tôi</h1>
+        <div class="profile-layout">
+            <div class="profile-card identity-card">
+                <div class="monogram" aria-hidden="true">@Initials(user.FullName)</div>
+                <h2>@user.FullName</h2>
+                <div class="role-badge">@(user.Role == "Admin" ? "Quản trị viên" : "Khách hàng")</div>
+                <div class="profile-links">
+                    @if (user.Role == "Customer") { <a href="/profile#orders">Đơn hàng đã mua <i aria-hidden="true">↓</i></a> }
+                    <a href="/settings">Cài đặt mật khẩu <i aria-hidden="true">→</i></a>
+                    <a href="/help">Trợ giúp <i aria-hidden="true">→</i></a>
+                    <button type="button" disabled="@busy" @onclick="Logout">Đăng xuất</button>
+                </div>
+            </div>
+            <div class="profile-card profile-data">
+                <div class="profile-heading">
+                    <h2>@(editing ? "Chỉnh sửa hồ sơ" : "Thông tin cá nhân")</h2>
+                    @if (!editing)
+                    {
+                        <button type="button" class="secondary" disabled="@busy" @onclick="Edit">Chỉnh sửa</button>
+                    }
+                </div>
+                @if (editing)
+                {
+                    <form @onsubmit="Save" @onsubmit:preventDefault>
+                        <label>Họ và tên<input @ref="nameField" required maxlength="100" autocomplete="name" @bind="name" disabled="@busy" /></label>
+                        <label>Số điện thoại<input type="tel" maxlength="20" autocomplete="tel" @bind="phone" disabled="@busy" placeholder="Không bắt buộc" /></label>
+                        <label>Email đăng nhập<input type="email" value="@user.Email" readonly /></label>
+                        <div class="profile-actions">
+                            <button type="button" class="secondary" disabled="@busy" @onclick="Cancel">Hủy</button>
+                            <button disabled="@busy">@(busy ? "Đang lưu…" : "Lưu thay đổi")</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <dl>
+                        <dt>Họ và tên</dt><dd>@user.FullName</dd>
+                        <dt>Số điện thoại</dt><dd>@(user.Phone ?? "Chưa cập nhật")</dd>
+                        <dt>Email đăng nhập</dt><dd>@user.Email</dd>
+                    </dl>
+                }
+                @if (notice != null) { <p role="status">@notice</p> }
+                @if (error != null) { <p role="alert">@error</p> }
+            </div>
+        </div>
+        @if (user.Role == "Customer") { <PurchaseHistory /> }
+    </section>
+}
+else if (error != null)
+{
+    <p role="alert">@error</p>
+    <button @onclick="Load">Thử lại</button>
+}
+else { <p role="status">Đang tải hồ sơ…</p> }
+
+@code {
+    Profile? profile;
+    string name = "", phone = "";
+    string? error, notice;
+    bool busy, editing, focusName;
+    ElementReference nameField;
+
+    static string Initials(string fullName)
+    {
+        var words = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(words.TakeLast(2).Select(word => System.Globalization.StringInfo.GetNextTextElement(word))).ToUpperInvariant();
+    }
+
+    protected override Task OnInitializedAsync() => Load();
+
+    async Task Load()
+    {
+        if (Api.User == null) { Nav.NavigateTo("/login", replace: true); return; }
+        error = null;
+        try { profile = await Api.Get<Profile>("me"); }
+        catch (Exception ex) { error = ex.Message; }
+    }
+
+    void Edit()
+    {
+        name = profile!.FullName;
+        phone = profile.Phone ?? "";
+        notice = error = null;
+        editing = focusName = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusName) { focusName = false; await nameField.FocusAsync(); }
+    }
+
+    void Cancel() { editing = false; error = null; }
+
+    async Task Save()
+    {
+        if (busy) return;
+        error = null;
+        if (string.IsNullOrWhiteSpace(name)) { error = "Hãy nhập họ và tên."; return; }
+        var number = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+        if (!new PhoneAttribute().IsValid(number)) { error = "Số điện thoại không hợp lệ."; return; }
+        busy = true;
+        try
+        {
+            profile = await Api.SaveProfile(name.Trim(), number);
+            editing = false;
+            notice = "Đã lưu thay đổi.";
+        }
+        catch (Exception ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+
+    async Task Logout()
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            using var response = await Api.Call("auth/logout", "POST");
+            Api.Notice = "Thành công. Bạn có thể đăng nhập.";
+            Nav.NavigateTo("/login");
+        }
+        catch (Exception ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+}

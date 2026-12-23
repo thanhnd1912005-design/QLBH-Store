@@ -2,6 +2,14 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "QLBH.Simple · Quản lý sản phẩm",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5297",
+      "webRoot": "${workspaceFolder}/QLBH.Simple/wwwroot",
+      "preLaunchTask": "QLBH.Simple: Start"
+    },
+    {
       "name": "QLBH · Chạy website",
       "type": "msedge",
       "request": "launch",

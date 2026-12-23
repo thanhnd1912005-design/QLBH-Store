@@ -1,0 +1,121 @@
+<!-- Lucian UX/UI Prompt #445 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#445 -->
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<link rel="stylesheet" href="coupon445.css" />
+<div class="u445 @(Applied ? "is-on is-thud" : "")">
+    <button type="button" class="u445-tk" disabled="@(Locked || Busy || waiting)"
+            aria-pressed="@(Applied ? "true" : "false")" aria-label="@TicketLabel" @onclick="Ticket">
+        <span class="u445-l" aria-hidden="true"><b>@(Offer.Percent)%</b><small>GIẢM</small></span>
+        <span class="u445-r">
+            <b>Giỏ trên @Money(CartQuote.Threshold)</b>
+            <small>Tối đa @Money(Offer.MaxDiscount)</small>
+            <code>@Offer.Code</code>
+        </span>
+        <span class="u445-stamp" aria-hidden="true">Đã áp dụng</span>
+    </button>
+    <div class="u445-pr">
+        <span class="u445-old">@Money(Cart.Total)</span>
+        <span class="u445-new" @ref="amount" aria-hidden="@(Applied ? "false" : "true")">@Money(Cart.Payable)</span>
+    </div>
+    <form class="u445-fd @(invalid ? "is-err is-shake" : "")" @onsubmit="Submit" @onsubmit:preventDefault>
+        <input class="u445-in" @ref="field" type="text" aria-label="Mã giảm giá" placeholder="Mã giảm giá"
+               autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="16"
+               aria-invalid="@(invalid ? "true" : "false")" disabled="@Locked" readonly="@(Applied || waiting || Busy)"
+               @bind="code" @bind:event="oninput" @bind:after="Normalize" />
+        <button class="u445-ap" type="submit" disabled="@(Locked || Busy || waiting)"
+                aria-label="@(Applied ? "Bỏ mã" : "Áp dụng")">
+            @if (waiting) { <i aria-hidden="true"></i> }
+            else { @(Applied ? "Bỏ mã" : "Áp dụng") }
+        </button>
+    </form>
+    <p class="u445-msg @(Locked ? "is-on locked" : invalid ? "is-on" : "")" aria-live="polite">
+        @if (Locked) { <text>Chưa đủ điều kiện · Mua thêm @Money(decimal.Floor(CartQuote.Threshold - Cart.Total) + 1)</text> }
+        else if (invalid) { <text>Mã giảm giá không hợp lệ.</text> }
+    </p>
+    <p class="u445-live" role="status">@notice</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CartQuote Cart { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Pending { get; set; }
+    [Parameter] public EventCallback<bool> PendingChanged { get; set; }
+    [Parameter] public EventCallback OnToggle { get; set; }
+
+    Coupon Offer => Cart.Featured!;
+    bool Applied => Cart.Code != null;
+    bool Locked => Cart.FeaturedSaving == 0;
+    string TicketLabel => $"{(Applied ? "Bỏ" : "Áp dụng")} {Offer.Code}, giảm {Offer.Percent}%, tối đa {Money(Offer.MaxDiscount)}, giỏ trên {Money(CartQuote.Threshold)}";
+
+    ElementReference field, amount;
+    IJSObjectReference? module;
+    string code = "", notice = "";
+    bool invalid, waiting, previous, roll, disposed;
+
+    protected override void OnParametersSet()
+    {
+        if (Locked) invalid = false;
+        if (Applied == previous) return;
+        previous = Applied;
+        roll = Applied;
+        code = Cart.Code ?? "";
+        notice = Applied ? $"Đã áp dụng {code}. Phải trả {Money(Cart.Payable)}." : "Đã bỏ mã.";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!roll) return;
+        roll = false;
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./coupon445.js");
+        await module.InvokeVoidAsync("roll", amount, Cart.Total, Cart.Payable);
+    }
+
+    void Normalize()
+    {
+        code = string.Concat(code.Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
+        invalid = false;
+    }
+
+    Task Ticket()
+    {
+        code = Offer.Code;
+        return Submit();
+    }
+
+    async Task Submit()
+    {
+        if (Busy || Locked || waiting) return;
+        if (code.Length == 0 && !Applied) { await field.FocusAsync(true); return; }
+        invalid = false;
+        if (Applied)
+        {
+            await OnToggle.InvokeAsync();
+            if (!disposed && !Applied) await field.FocusAsync(true);
+            return;
+        }
+        waiting = true;
+        var revision = Cart.Revision;
+        await PendingChanged.InvokeAsync(true);
+        try
+        {
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./coupon445.js");
+            await module.InvokeVoidAsync("pause");
+            if (disposed || Locked || Busy || Cart.Revision != revision) return;
+            invalid = code != Offer.Code;
+            if (!invalid) await OnToggle.InvokeAsync();
+        }
+        finally
+        {
+            waiting = false;
+            await PendingChanged.InvokeAsync(false);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        if (module != null) await module.DisposeAsync();
+    }
+}

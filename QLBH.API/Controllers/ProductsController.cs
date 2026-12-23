@@ -12,7 +12,7 @@ public class ProductsController(Products products) : ControllerBase
     {
         var p = await products.Write(null, input); return CreatedAtAction(nameof(Get), new { id = p.Id }, p);
     }
-    [HttpPatch("{id:int}"), Authorize(Roles = "Admin")] public async Task<IActionResult> Update(int id, [FromBody] JsonObject input) => Ok(await products.Write(id, input));
+    [HttpPatch("{id:int}"), Authorize(Roles = "Admin")] public async Task<IActionResult> Update(int id, [FromBody] JsonObject input, [FromQuery] int? expectedStock) => Ok(await products.Write(id, input, expectedStock));
     [HttpDelete("{id:int}"), Authorize(Roles = "Admin")] public async Task<IActionResult> Delete(int id) { await products.Delete(id); return NoContent(); }
     [HttpGet("/api/v1/admin/dashboard"), Authorize(Roles = "Admin")] public async Task<IActionResult> Dashboard() => Ok(await products.Dashboard());
 }

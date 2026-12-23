@@ -1,0 +1,117 @@
+@page "/cart"
+@inject Api Api
+
+
+<small>QLBH / MUA SẮM</small>
+<h1>@(done ? "Mua hàng thành công" : "Giỏ hàng")</h1>
+@if (error != null) { <p role="alert">@error</p> }
+@if (Api.User?.Role != "Customer")
+{
+    <a href="/login">Đăng nhập bằng tài khoản khách hàng để mua</a>
+}
+else if (cart is null)
+{
+    @if (busy) { <p>Đang tải…</p> }
+    else { <button @onclick="Reload">Tải lại giỏ</button> }
+}
+else if (cart.Items.Length == 0)
+{
+    <p>Giỏ hàng đang trống.</p>
+
+}
+else
+{
+    <div class="basket">
+    <section>
+    @foreach (var line in cart.Items)
+    {
+        <div class="basket-row" @key="line.Version">
+            <div><a href="/products/@line.ProductId">@line.Label</a>
+            <p>@Money(line.Price) × @line.Quantity</p></div>
+            <strong>@Money(line.Amount)</strong>
+            @if (!done)
+            {
+                <div class="stepper">
+                <button aria-label="Giảm" disabled="@(busy || line.Quantity <= 1)" @onclick="()=>Change(line,line.Quantity-1)">−</button>
+                <input type="number" min="1" max="@line.Stock" aria-label="Số lượng" value="@line.Quantity" disabled="@busy"
+                    @onchange="e=>Edit(line,e.Value?.ToString())"/>
+                <button aria-label="Tăng" disabled="@(busy || line.Quantity >= line.Stock)" @onclick="()=>Change(line,line.Quantity+1)">+</button>
+                <button disabled="@busy" @onclick="()=>Change(line,0)">Xóa</button>
+                </div>
+                <span>Còn @line.Stock</span>
+            }
+        </div>
+    }
+    </section>
+    <section class="summary">
+    @if (!done && cart.Featured != null)
+    {
+        <Coupon445 Cart="cart" Busy="busy" OnToggle="ToggleVoucher" @bind-Pending="checkingCode" />
+    }
+    <div class="bill" aria-live="polite">
+    <p>Tạm tính <b>@Money(cart.Total)</b></p>
+    @if (cart.Discount > 0) { <p>Giảm @cart.Code <b>−@Money(cart.Discount)</b></p> }
+    <h3>Phải trả <b>@Money(cart.Payable)</b></h3>
+    </div>
+    @if (!done)
+    {
+        @if (!cart.Ready) { <p role="alert">Hãy giảm số lượng hoặc xóa mặt hàng không còn đủ tồn.</p> }
+        <p>Mua mô phỏng, trừ tồn kho ngay khi xác nhận.</p>
+        <button class="confirm-buy" disabled="@(busy || checkingCode || !cart.Ready)" @onclick="Buy">Xác nhận mua</button>
+        <button disabled="@busy" @onclick="Reload">Tải lại giỏ</button>
+    }
+    else
+    {
+        <p role="status">Đã lưu đơn #@cart.PurchaseId. Không thu tiền thật.</p>
+        <a href="/profile#orders">Xem đơn hàng đã mua →</a>
+    }
+    </section>
+    </div>
+}
+
+@code {
+    CartQuote? cart;
+
+    string? error;
+    bool busy, done, checkingCode;
+
+    protected override Task OnInitializedAsync() => Api.User?.Role=="Customer" ? Reload() : Task.CompletedTask;
+
+    async Task Run(Func<Task> action)
+    {
+        if (busy) return;
+        busy=true;
+        error=null;
+        try { await action(); }
+        catch(Exception e) { error=e.Message; }
+        finally { busy=false; }
+    }
+
+    async Task Load(string? code)
+    {
+        cart = await Api.Get<CartQuote>(code == null ? "cart" : "cart?code=" + Uri.EscapeDataString(code));
+    }
+
+    Task ToggleVoucher() => Run(() => Load(cart!.Code == null ? cart.Featured!.Code : null));
+    Task Reload() => Run(() => Load(null));
+
+    Task Edit(CartLine line,string? value)
+    {
+        if(int.TryParse(value,out var n) && n>0 && n<=line.Stock) return Change(line,n);
+        return Run(async ()=>{
+            await Load(cart?.Code);
+            error="Nhập số nguyên dương không vượt quá tồn kho.";
+        });
+    }
+
+    Task Change(CartLine line,int n)=>Run(async ()=>{
+        using var response=await Api.Call($"cart/{line.ProductId}",n==0?"DELETE":"PUT",n==0?null:new CartChange(n));
+        await Load(cart?.Code);
+    });
+
+    Task Buy()=>Run(async ()=>{
+        using var response=await Api.Call("cart/checkout","POST",new Checkout(cart!.Revision,cart.Code));
+        cart=await response.Content.ReadFromJsonAsync<CartQuote>();
+        done=true;
+    });
+}

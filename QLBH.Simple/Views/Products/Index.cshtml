@@ -1,0 +1,73 @@
+@using SimpleShop.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Catalog
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý sản phẩm</title>
+<link rel="stylesheet" href="/css/shop.css">
+</head>
+<body>
+<header><strong>QLBH &nbsp; / &nbsp; Cửa hàng</strong><span>@Model.Items.Count sản phẩm hiển thị</span></header>
+<h1>Quản lý sản phẩm</h1>
+<p>Mua từ 500.000 ₫ được giảm 10% trên mỗi lần mua.</p>
+@if (TempData["Error"] is string error) { <aside role="alert">@error</aside> }
+@if (TempData["Success"] is string message) { <aside role="status">@message</aside> }
+<section>
+<h2>Thêm sản phẩm</h2>
+<form asp-action="Save" method="post">
+<input type="hidden" name="id" value="0">
+<label>Tên sản phẩm<input name="name" maxlength="150" required></label>
+<label>Giá bán (₫)<input name="price" type="number" min="1" required></label>
+<label>Tồn kho<input name="stock" type="number" min="0" required></label>
+<button>+ Thêm</button>
+</form>
+</section>
+<section>
+<h2>Danh sách sản phẩm</h2>
+<form method="get">
+<label>Tìm theo tên<input name="search" value="@Model.Search"></label>
+<label>Giá từ (₫)<input type="number" min="0" name="min" value="@Model.Min"></label>
+<label>Đến (₫)<input type="number" min="0" name="max" value="@Model.Max"></label>
+<button>Lọc</button><a href="/">Đặt lại</a>
+</form>
+@if (Model.Items.Count == 0) { <p>Không có sản phẩm phù hợp.</p> }
+@foreach (var item in Model.Items)
+{
+    var version = Convert.ToBase64String(item.Version);
+    <article>
+    <div><small>ID @item.Id · Còn @item.Stock</small>
+    <h3>@item.Name</h3>
+    <strong>@item.Price.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) ₫</strong></div>
+    @if (item.Stock > 0)
+    {
+        <form asp-action="Buy" method="post">
+        <input type="hidden" name="id" value="@item.Id">
+        <label>Số lượng mua<input type="number" name="quantity" min="1" max="@item.Stock" value="1" required></label>
+        <button>Mua</button>
+        </form>
+    }
+    else { <b>Hết hàng</b> }
+    <details>
+    <summary>Sửa / Xóa</summary>
+    <form asp-action="Save" method="post">
+    <input type="hidden" name="id" value="@item.Id">
+    <input type="hidden" name="version" value="@version">
+    <label>Tên<input name="name" maxlength="150" value="@item.Name" required></label>
+    <label>Giá (₫)<input name="price" type="number" value="@item.Price" min="1" required></label>
+    <label>Tồn kho<input name="stock" type="number" value="@item.Stock" min="0" required></label>
+    <button>Lưu</button>
+    </form>
+    <form asp-action="Delete" method="post" onsubmit="return confirm('Xóa sản phẩm này?')">
+    <input type="hidden" name="id" value="@item.Id">
+    <input type="hidden" name="version" value="@version">
+    <button class="danger">Xóa sản phẩm</button>
+    </form>
+    </details>
+    </article>
+}
+</section>
+</body>
+</html>

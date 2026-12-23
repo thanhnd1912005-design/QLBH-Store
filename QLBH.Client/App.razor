@@ -1,21 +1,45 @@
 @inject Api Api
 @inject NavigationManager Nav
+@implements IDisposable
 @if(!ready){<p>Đang tải…</p>}else{
 <Router AppAssembly="@typeof(App).Assembly">
 <Found Context="route">
-<header><a class="brand" href="/products">QLBH<span>.</span></a><nav><a href="/products">Bộ sưu tập</a>
+<div class="u447">
+<header><div class="u447-brand"><a class="brand" href="/products">QLBH<span>.</span></a><ThemeSwitch /></div><nav><a href="/products">Bộ sưu tập</a>
+@if(Api.User?.Role=="Customer"){<a href="/cart">Giỏ hàng</a>}
 @if(Api.User?.Role=="Admin"){<a href="/admin/dashboard">Quản trị</a>}
-@if(Api.User!=null){<a href="/profile">@Api.User.FullName</a>}else{<a href="/login">Đăng nhập</a>}</nav></header>
+@if(Api.User is {} user){<AccountMenu User="user" @key="Nav.Uri" />}else{<a href="/login">Đăng nhập</a>}</nav></header>
 <main @key="Nav.Uri">
+<BackLink Path="@(new Uri(Nav.Uri).AbsolutePath)" IsAdmin="@(Api.User?.Role == "Admin")" />
 @if(new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin",StringComparison.OrdinalIgnoreCase)){
  if(Api.User?.Role=="Admin"){
- <div class="manage"><aside><small>QUẢN TRỊ</small><a href="/admin/dashboard">Tổng quan</a><a href="/admin/products">Kho hàng</a><a href="/admin/products/create">+ Thêm mẫu</a></aside><section><RouteView RouteData="route"/></section></div>
+ <div class="manage"><aside><small>QUẢN TRỊ</small><a href="/admin/dashboard">Tổng quan</a><a href="/admin/products">Kho hàng</a><a href="/admin/stock">Lịch sử kho</a><a href="/admin/products/create">+ Thêm mẫu</a><a href="/admin/users">Quản lý người dùng</a></aside><section><RouteView RouteData="route"/></section></div>
  }else{<p>Cần tài khoản quản trị. <a href="/login">Đăng nhập</a></p>}
 }else{<RouteView RouteData="route"/>}
 </main>
+</div>
 </Found>
 </Router>}
 @code{
  bool ready;
- protected override async Task OnInitializedAsync(){try{await Api.Restore();}catch(HttpRequestException){}ready=true;}
+ readonly PeriodicTimer timer = new(TimeSpan.FromSeconds(10));
+ protected override async Task OnInitializedAsync(){
+    try{await Api.Restore();}catch(HttpRequestException){}
+    ready=true;
+    Api.SessionEnded += ReturnToLogin;
+    Api.ProfileChanged += StateHasChanged;
+    _ = WatchSession();
+ }
+ async Task WatchSession(){
+    while(await timer.WaitForNextTickAsync()){
+        if(Api.User == null) continue;
+        try { using var response = await Api.Call("me"); }
+        catch(Exception) { /* Retry transient failures on the next tick. */ }
+    }
+ }
+ void ReturnToLogin(){
+    Api.Notice="Phiên đã kết thúc. Vui lòng đăng nhập lại.";
+    Nav.NavigateTo("/login", replace:true);
+ }
+ public void Dispose(){timer.Dispose();Api.SessionEnded -= ReturnToLogin;Api.ProfileChanged -= StateHasChanged;}
 }

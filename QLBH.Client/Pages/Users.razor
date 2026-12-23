@@ -1,0 +1,152 @@
+@page "/admin/users"
+@inject Api Api
+@inject Microsoft.JSInterop.IJSRuntime JS
+@using Microsoft.JSInterop
+
+<small>QUẢN TRỊ / TÀI KHOẢN</small>
+<h1>Quản lý người dùng</h1>
+<p>Chọn tài khoản của bạn hoặc khách hàng để xem lịch sử phiên đăng nhập.</p>
+<div class="user-tools">
+    <input type="search" aria-label="Tìm người dùng" placeholder="Tìm tên hoặc email" @bind="keyword" @bind:event="oninput"/>
+    <button disabled="@busy" @onclick="Reload">Làm mới</button>
+</div>
+@if (busy) { <p>Đang xử lý…</p> }
+@if (message != null) { <p role="status">@message</p> }
+@if (rows != null)
+{
+    <div class="scroll">
+    <table class="users">
+        <thead><tr><th>Họ tên / Tên đăng nhập (email)</th><th>Vai trò</th><th>Trạng thái</th><th>Phiên mở</th><th>Thao tác</th></tr></thead>
+        <tbody>
+        @foreach (var row in Filtered)
+        {
+            @if (row.Id is not int userId || (row.Role != "Customer" && userId != Api.User?.Id))
+            {
+                <tr @key="row.Email"><td colspan="5">@row.Email</td></tr>
+                continue;
+            }
+            <tr @key="userId">
+                <td><button class="identity" disabled="@busy" aria-expanded="@(selected == row.Id ? "true" : "false")" @onclick="() => Toggle(userId)">
+                    <strong>@row.FullName</strong><br/>@row.Email
+                </button></td>
+                <td>@row.Role</td>
+                <td>@(row.IsActive == true ? "Hoạt động" : "Đã khóa")</td>
+                <td>@row.Sessions</td>
+                <td>
+                @if (row.Id == Api.User?.Id)
+                {
+                    <em>Tài khoản của bạn</em>
+                }
+                else
+                {
+                    <div class="user-tools">
+                    @if (row.IsActive == true)
+                    {
+                        <button disabled="@busy" @onclick='() => Change(row, "lock")'>Khóa</button>
+                        <button disabled="@busy" @onclick='() => Change(row, "force-logout")'>Đăng xuất</button>
+                    }
+                    else
+                    {
+                        <button disabled="@busy" @onclick='() => Change(row, "unlock")'>Mở khóa</button>
+                    }
+                    <button class="danger" disabled="@busy" @onclick='() => Change(row, "delete")'>Xóa</button>
+                    </div>
+                }
+                </td>
+            </tr>
+            @if (selected == row.Id && history != null)
+            {
+                <tr><td colspan="5" class="history">
+                    <h3>Lịch sử phiên · @row.Email</h3>
+                    <p>Giờ Việt Nam (UTC+7). Khi làm mới đăng nhập, hệ thống kết thúc phiên cũ và tạo phiên mới.</p>
+                    @if (history.Length == 0) { <p>Chưa có phiên đăng nhập.</p> }
+                    else
+                    {
+                        <table>
+                        <thead><tr><th>Bắt đầu</th><th>Hết hạn</th><th>Thu hồi lúc</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                        <tbody>
+                        @foreach (var session in history)
+                        {
+                            <tr @key="session.Id">
+                                <td>@Time(session.CreatedAt)</td>
+                                <td>@Time(session.ExpiresAt)</td>
+                                <td>@(session.RevokedAt is DateTime end ? Time(end) : "—")</td>
+                                <td>@(session.IsActive ? "Đang hoạt động" : session.RevokedAt != null ? "Đã thu hồi" : "Không còn hiệu lực")</td>
+                                <td>
+                                    @if (session.IsActive && row.Role == "Customer" && row.Id != Api.User?.Id)
+                                    {
+                                        <button class="danger" disabled="@busy" @onclick='() => Change(row, "session", session)'>Buộc đăng xuất</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                        </table>
+                    }
+                </td></tr>
+            }
+        }
+        </tbody>
+    </table>
+    </div>
+    @if (!Filtered.Any()) { <p>Không tìm thấy người dùng.</p> }
+}
+
+@code {
+    AccountRow[]? rows;
+    int? selected;
+    SessionRow[]? history;
+    static string Time(DateTime utc) => utc.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss");
+    async Task Toggle(int id)
+    {
+        selected = selected == id ? null : id;
+        await Reload();
+    }
+    string keyword = "";
+    string? message;
+    bool busy;
+    IEnumerable<AccountRow> Filtered => (rows ?? []).Where(u =>
+        u.FullName?.Contains(keyword.Trim(), StringComparison.OrdinalIgnoreCase) == true ||
+        u.Email.Contains(keyword.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override Task OnInitializedAsync() => Reload();
+    async Task Reload()
+    {
+        busy = true;
+        message = null;
+        try {
+            history = null;
+            rows = await Api.Get<AccountRow[]>("admin/users");
+            if (selected is int id && rows.Any(u => u.Id == id))
+                history = await Api.Get<SessionRow[]>($"admin/users/{id}/sessions");
+            else selected = null;
+        }
+        catch (Exception e) { message = e.Message; }
+        finally { busy = false; }
+    }
+
+    async Task Change(AccountRow row, string action, SessionRow? session = null)
+    {
+        var (method, question, result) = action switch
+        {
+            "lock" => ("PATCH", "Khóa tài khoản và đăng xuất trên mọi thiết bị?", "Đã khóa"),
+            "unlock" => ("PATCH", "Cho phép tài khoản đăng nhập lại?", "Đã mở khóa"),
+            "force-logout" => ("POST", "Đăng xuất trên mọi thiết bị? Người dùng có thể đăng nhập lại.", "Đã buộc đăng xuất"),
+            "session" when session != null => ("POST", $"Chỉ đăng xuất phiên bắt đầu lúc {Time(session.CreatedAt)}?", "Đã thu hồi một phiên của"),
+            "delete" => ("DELETE", "Xóa vĩnh viễn tài khoản, các phiên và lịch sử đặt lại mật khẩu? Không thể hoàn tác.", "Đã xóa"),
+            _ => throw new ArgumentException(nameof(action))
+        };
+        if (busy || !await JS.InvokeAsync<bool>("confirm", $"{row.FullName} ({row.Email})\n{question}")) return;
+        busy = true;
+        try
+        {
+            var path = session != null ? $"admin/users/{row.Id}/sessions/{session.Id}/force-logout"
+                : $"admin/users/{row.Id}" + (action == "delete" ? "" : "/" + action);
+            using var response = await Api.Call(path, method);
+            await Reload();
+            message ??= $"{result} {row.Email}.";
+        }
+        catch (Exception e) { message = e.Message; }
+        finally { busy = false; }
+    }
+}

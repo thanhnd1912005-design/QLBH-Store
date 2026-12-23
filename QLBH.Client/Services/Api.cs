@@ -8,6 +8,20 @@ public class Api(HttpClient http)
     LoginResult? session;
     public Profile? User => session?.User;
     public string? Notice;
+    public event Action? SessionEnded;
+    public event Action? ProfileChanged;
+
+    public async Task<Profile> SaveProfile(string fullName, string? phone)
+    {
+        using var response = await Call("me", "PUT", new { fullName, phone });
+        var profile = (await response.Content.ReadFromJsonAsync<Profile>())!;
+        if (session?.User.Id == profile.Id)
+        {
+            session = session with { User = profile };
+            ProfileChanged?.Invoke();
+        }
+        return profile;
+    }
     readonly SemaphoreSlim gate = new(1);
     async Task<HttpResponseMessage> Send(string path, string verb, object? data, string? jwt)
     {
@@ -24,7 +38,13 @@ public class Api(HttpClient http)
         {
             if (session?.AccessToken != previous) return;
             using var r = await Send("auth/refresh", "POST", null, null);
-            session = r.IsSuccessStatusCode ? await r.Content.ReadFromJsonAsync<LoginResult>() : null;
+            if (session?.AccessToken != previous) return;
+            if (r.IsSuccessStatusCode) session = await r.Content.ReadFromJsonAsync<LoginResult>();
+            else if ((int)r.StatusCode == 401 && previous != null)
+            {
+                session = null;
+                SessionEnded?.Invoke();
+            }
         }
         finally { gate.Release(); }
     }
@@ -43,7 +63,7 @@ public class Api(HttpClient http)
             response.Dispose(); throw new Exception(msg);
         }
         if (path == "auth/login") session = await response.Content.ReadFromJsonAsync<LoginResult>();
-        if (path == "auth/logout") session = null;
+        if (path is "auth/logout" or "auth/change-password" or "auth/reset-password") session = null;
         return response;
     }
     public async Task<T> Get<T>(string path)

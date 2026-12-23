@@ -1,0 +1,24 @@
+@if (Destination is { } link)
+{
+    <div class="back-link-row">
+        <a class="back-link" href="@link.Url"><span aria-hidden="true">←</span> @link.Text</a>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+    [Parameter] public bool IsAdmin { get; set; }
+
+    (string Url, string Text)? Destination => Path.Trim('/').ToLowerInvariant().Split('/') switch
+    {
+        ["cart"] => ("/products", "Tiếp tục mua sắm"),
+        ["products", _] => ("/products", "Bộ sưu tập"),
+        ["register" or "forgot-password" or "reset-password"] => ("/login", "Về đăng nhập"),
+        ["profile"] when IsAdmin => ("/admin/dashboard", "Tổng quan"),
+        ["profile"] => ("/products", "Bộ sưu tập"),
+        ["settings" or "help"] => ("/profile", "Hồ sơ"),
+        ["admin", "stock", ..] when IsAdmin => ("/admin/products", "Kho hàng"),
+        ["admin", "products", "create" or "edit", ..] when IsAdmin => ("/admin/products", "Hủy"),
+        _ => null
+    };
+}

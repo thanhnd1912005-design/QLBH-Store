@@ -5,6 +5,135 @@
   },
   "item": [
     {
+      "name": "Stock",
+      "item": [
+        {
+          "name": "Stock history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/stock?page=1",
+            "auth": {"type":"bearer","bearer":[{"key":"token","value":"{{accessToken}}","type":"string"}]}
+          }
+        },
+        {
+          "name": "Adjust stock",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/stock/{{productId}}",
+            "auth": {"type":"bearer","bearer":[{"key":"token","value":"{{accessToken}}","type":"string"}]},
+            "header": [{"key":"Content-Type","value":"application/json"}],
+            "body":{"mode":"raw","raw":"{\"quantity\":3,\"outgoing\":false,\"reason\":\"Bổ sung hàng\",\"expectedStock\":8}"}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin users",
+      "item": [
+        {
+          "name": "Session history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/users/{{targetUserId}}/sessions",
+            "auth": {"type":"bearer","bearer":[{"key":"token","value":"{{accessToken}}","type":"string"}]}
+          }
+        },
+        {
+          "name": "Force logout one session",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/users/{{targetUserId}}/sessions/{{sessionId}}/force-logout",
+            "auth": {"type":"bearer","bearer":[{"key":"token","value":"{{accessToken}}","type":"string"}]}
+          }
+        },
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/users",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lock",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/admin/users/{{targetUserId}}/lock",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unlock",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/admin/users/{{targetUserId}}/unlock",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Force logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/users/{{targetUserId}}/force-logout",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete user permanently",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/admin/users/{{targetUserId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Authentication",
       "item": [
         {
@@ -835,7 +964,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
             }
           },
           "event": [
@@ -870,7 +999,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
                 }
               },
               "code": 204,

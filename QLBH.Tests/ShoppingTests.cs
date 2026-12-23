@@ -1,0 +1,95 @@
+using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using QLBH.Domain;
+using Xunit;
+
+public partial class Flows
+{
+    [Fact]
+    public async Task ShoppingCart()
+    {
+        var products = await db.Products.Where(p=>p.Stock>=5).Take(2).ToArrayAsync();
+        var a=products[0];
+        var b=products[1];
+        a.Price=200000;
+        b.Price=100000;
+        await db.SaveChangesAsync();
+        var first=$"cart/{a.Id}";
+        var second=$"cart/{b.Id}";
+        await Check("GET","cart",401);
+        await Check("GET","me/orders",401);
+        await Login("admin1@example.test");
+        await Check("GET","cart",403);
+        await Check("GET","me/orders",403);
+        await Login("customer3@example.test");
+        await Check("POST",first,400,new CartChange(0));
+        await Check("POST",first,204,new CartChange(1));
+        await Check("PUT",first,400,new CartChange(a.Stock+1));
+        await Check("PUT",first,204,new CartChange(2));
+        await Check("POST",second,204,new CartChange(1));
+        await Check("DELETE",second,204);
+        Assert.Equal(0,(await c.GetFromJsonAsync<CartQuote>("cart"))!.Discount);
+        await Check("POST",second,204,new CartChange(1));
+        await Check("GET","cart?code=wrong",400);
+        var boundary = (await c.GetFromJsonAsync<CartQuote>("cart?code=SHOP15"))!;
+        Assert.Equal(500000,boundary.Payable);
+        Assert.Null(boundary.Code);
+        await Check("POST","cart/checkout",409,new Checkout(boundary.Revision,"SHOP15"));
+        await Check("PUT",second,204,new CartChange(2));
+        var full = (await c.GetFromJsonAsync<CartQuote>("cart"))!;
+        Assert.Equal(600000,full.Payable);
+        Assert.Equal(90000,full.FeaturedSaving);
+        var quote=(await c.GetFromJsonAsync<CartQuote>("cart?code=shop15"))!;
+        Assert.Equal(510000,quote.Payable);
+        await Check("POST","cart/checkout",409,new Checkout(quote.Revision,null));
+        await Login("customer4@example.test");
+        Assert.Empty((await c.GetFromJsonAsync<CartQuote>("cart"))!.Items);
+        await Login("customer3@example.test");
+        var input=new { quote.Revision,quote.Code,total=1,discount=999999 };
+        b.Stock=0;
+        await db.SaveChangesAsync();
+        await Check("POST","cart/checkout",409,input);
+        Assert.Empty(await db.StockMovements.ToListAsync());
+        Assert.Empty(await db.Purchases.ToListAsync());
+        Assert.Equal(2,await db.CartItems.CountAsync());
+        b.Stock=2;
+        b.Price=100001;
+        await db.SaveChangesAsync();
+        await Check("POST","cart/checkout",409,input);
+        b.Price=100000;
+        await db.SaveChangesAsync();
+        var results=await Task.WhenAll(c.PostAsJsonAsync("cart/checkout",input),c.PostAsJsonAsync("cart/checkout",input));
+        Assert.Equal(new[]{200,409},results.Select(r=>(int)r.StatusCode).Order().ToArray());
+        Assert.Equal(510000,(await results.Single(r=>r.IsSuccessStatusCode).Content.ReadFromJsonAsync<CartQuote>())!.Payable);
+        Assert.Equal(a.Stock-2,await db.Products.Where(p=>p.Id==a.Id).Select(p=>p.Stock).SingleAsync());
+        Assert.Equal(2,await db.StockMovements.CountAsync());
+        var receipt = Assert.Single((await c.GetFromJsonAsync<PurchasePage>("me/orders"))!.Orders);
+        Assert.Equal(2,receipt.Items.Length);
+        Assert.Equal(510000,receipt.Payable);
+        Assert.Equal("SHOP15",receipt.Code);
+        Assert.Single(await db.Purchases.ToListAsync());
+        await Login("customer4@example.test");
+        Assert.Empty((await c.GetFromJsonAsync<PurchasePage>("me/orders"))!.Orders);
+        await Login("customer3@example.test");
+        Assert.Empty(await db.CartItems.ToListAsync());
+        await db.Entry(a).ReloadAsync();
+        a.Price=1500000;
+        await db.SaveChangesAsync();
+        await Check("POST",first,204,new CartChange(1));
+        Assert.Equal(100000,(await c.GetFromJsonAsync<CartQuote>("cart?code=SHOP15"))!.Discount);
+        var coupon = await db.Coupons.SingleAsync();
+        coupon.ExpiresUtc = DateTime.UtcNow.AddMinutes(-1);
+        await db.SaveChangesAsync();
+        await Check("GET","cart?code=SHOP15",400);
+        var noOffer=(await c.GetFromJsonAsync<CartQuote>("cart"))!;
+        Assert.Null(noOffer.Featured);
+        var paid=await Check("POST","cart/checkout",200,new Checkout(noOffer.Revision,null));
+        Assert.Equal(1500000,(await paid.Content.ReadFromJsonAsync<CartQuote>())!.Payable);
+        var history = (await c.GetFromJsonAsync<PurchasePage>("me/orders"))!.Orders;
+        Assert.Equal(2,history.Length);
+        Assert.Equal(1500000,history[0].Payable);
+        Assert.Equal(510000,history[1].Payable);
+        Assert.Contains(history[1].Items,i=>i.Price==200000);
+        Assert.Single((await c.GetFromJsonAsync<PurchasePage>($"me/orders?before={history[0].Id}"))!.Orders);
+    }
+}

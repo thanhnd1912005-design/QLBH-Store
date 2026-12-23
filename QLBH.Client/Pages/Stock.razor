@@ -1,0 +1,88 @@
+@page "/admin/stock"
+@page "/admin/stock/{Id:int}"
+@inject Api Api
+
+<small>QUẢN TRỊ / KHO HÀNG</small>
+<h1>@(Id == null ? "Lịch sử kho" : "Nhập / xuất kho")</h1>
+@if (product != null)
+{
+    <h2>@product.Name · @product.Color · @product.Size</h2>
+    <p>Tồn hiện tại <strong>@product.Stock</strong> chiếc</p>
+    <form class="user-tools" @onsubmit="Apply" @onsubmit:preventDefault>
+        <label>Loại giao dịch
+            <select @bind="kind"><option value="in">Nhập kho</option><option value="out">Xuất kho</option></select>
+        </label>
+        <label>Số lượng<input type="number" required min="1" @bind="quantity"/></label>
+        <label>Lý do<input required maxlength="200" placeholder="Ví dụ: nhập lô mới" @bind="reason"/></label>
+        <button disabled="@busy">Ghi nhận</button>
+    </form>
+}
+
+<div class="user-tools">
+<button disabled="@busy" @onclick="() => Load(1)">Làm mới</button></div>
+@if (busy) { <p>Đang tải…</p> }
+@if (message != null) { <p role="status">@message</p> }
+@if (log != null)
+{
+    <h2>Biến động kho (@log.Total)</h2>
+    @if (log.Total == 0) { <p>Chưa có biến động kho.</p> }
+    else
+    {
+        <div class="scroll"><table>
+        <thead><tr><th>Giờ Việt Nam</th><th>Sản phẩm</th><th>Trước</th><th>Thay đổi</th><th>Sau</th><th>Lý do</th></tr></thead>
+        <tbody>
+        @foreach(var m in log.Items)
+        {
+            <tr><td>@m.CreatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td>
+            <td>@if(m.ProductId != null){<a href="/admin/stock/@m.ProductId">@m.Label</a>}else{@m.Label}</td>
+            <td>@m.Before</td><td><strong>@((m.After-m.Before).ToString("+0;-0;0"))</strong></td>
+            <td>@m.After</td><td>@m.Reason</td></tr>
+        }
+        </tbody></table></div>
+        <footer><button disabled="@(busy || current == 1)" @onclick="() => Load(current-1)">Trước</button>
+        Trang @current <button disabled="@(busy || current*20 >= log.Total)" @onclick="() => Load(current+1)">Sau</button></footer>
+    }
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    Product? product;
+    StockLog? log;
+    bool busy;
+    string kind = "in", reason = "";
+    int quantity = 1, current = 1;
+    string? message;
+    protected override Task OnInitializedAsync() => Load(1);
+
+    async Task Load(int number)
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            if (Id != null) product = await Api.Get<Product>($"products/{Id}");
+            log = await Api.Get<StockLog>($"admin/stock?page={number}&productId={Id}");
+            current = number;
+        }
+        catch (Exception e) { message = e.Message; }
+        finally { busy = false; }
+    }
+
+    async Task Apply()
+    {
+        if (busy || product == null) return;
+        busy = true;
+        try
+        {
+            var change = new StockChange(quantity, kind == "out", reason, product.Stock);
+            using var response = await Api.Call($"admin/stock/{Id}", "POST", change);
+            product = await response.Content.ReadFromJsonAsync<Product>();
+            quantity = 1;
+            reason = "";
+            await Load(1);
+            message = message == null ? "Đã ghi nhận biến động kho." : "Đã lưu. Hãy làm mới lịch sử.";
+        }
+        catch (Exception e) { message = e.Message; }
+        finally { busy = false; }
+    }
+}

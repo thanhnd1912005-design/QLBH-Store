@@ -21,6 +21,22 @@ public class AuthController(Accounts accounts, ITokens tokens) : ControllerBase
         await accounts.Logout(Guid.Parse(User.FindFirst("sid")!.Value)); Response.Cookies.Delete("refresh", Options()); return NoContent();
     }
     [Authorize, HttpGet("/api/v1/me")] public IActionResult Me() => Ok(HttpContext.Items["profile"]);
+    [Authorize, HttpPut("/api/v1/me")]
+    public Task<Profile> UpdateProfile(ProfileInput input) =>
+        accounts.UpdateProfile(((Profile)HttpContext.Items["profile"]!).Id, input);
     [EnableRateLimiting("forgot"), HttpPost("forgot-password")] public async Task<IActionResult> Forgot(Forgot input) { await accounts.ForgotPassword(input); return Ok(new { message = "Nếu tài khoản tồn tại, hãy kiểm tra email." }); }
-    [HttpPost("reset-password")] public async Task<IActionResult> Reset(Reset input) { await accounts.ResetPassword(input); return NoContent(); }
+    [Authorize, EnableRateLimiting("password"), HttpPost("verify-password")]
+    public async Task<IActionResult> Verify(VerifyPassword input)
+    {
+        await accounts.VerifyCurrent(((Profile)HttpContext.Items["profile"]!).Id, input);
+        return NoContent();
+    }
+    [Authorize, EnableRateLimiting("password"), HttpPost("change-password")]
+    public async Task<IActionResult> Change(ChangePasswordInput input)
+    {
+        await accounts.ChangePassword(((Profile)HttpContext.Items["profile"]!).Id, input);
+        Response.Cookies.Delete("refresh", Options());
+        return NoContent();
+    }
+    [EnableRateLimiting("password"), HttpPost("reset-password")] public async Task<IActionResult> Reset(Reset input) { await accounts.ResetPassword(input); Response.Cookies.Delete("refresh", Options()); return NoContent(); }
 }
