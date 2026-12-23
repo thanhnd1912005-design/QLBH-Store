@@ -103,4 +103,4 @@ REAL_PASS · Build 0 lỗi, 0 cảnh báo. 5/5 xUnit (39 giây) trên SQL Server
 - Build Release 0 lỗi/cảnh báo. Browser, ChangePassword và Recovery 3/3 PASS trên DB riêng. Khởi động lại 5180, health OK và /settings 200.
 - Đã gộp nội dung README.md và AGENTS.md ở gốc vào docs/GHI_CHU_DU_AN.md, đối chiếu nội dung và kiểm tra các liên kết nội bộ.
 - Đã xóa đúng hai file gốc theo yêu cầu, giữ các README trong thư mục con.
-- Chuẩn bị phát hành lên GitHub thanhnd1912005-design/abc, nhánh main. Đã kiểm tra tệp đưa vào Git, không có giá trị DemoPassword và JwtKey cục bộ. Giữ nguyên origin của QLBH.
+- Đã tạo repo GitHub riêng tư thanhnd1912005-design/QLBH-Store cho nhánh main. Đã kiểm tra tệp đưa vào Git, không có giá trị DemoPassword và JwtKey cục bộ. Giữ nguyên origin của QLBH.
